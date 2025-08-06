@@ -1,0 +1,155 @@
+<div class="chat-container" [attr.data-theme]="currentTheme">
+  <!-- Animated Background -->
+  <div class="bg-animation"></div>
+  <div class="grid-overlay"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-content">
+      <div class="logo-section">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+          </svg>
+        </div>
+        <div class="logo-text">
+          <h1>NEXUS AI</h1>
+          <span class="tagline">Neural Interface v2.0</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- Theme Selector -->
+        <div class="theme-selector">
+          <button *ngFor="let theme of themes" class="theme-btn" [class.active]="currentTheme === theme.name"
+            (click)="changeTheme(theme.name)" [title]="theme.label">
+            {{ theme.icon }}
+          </button>
+        </div>
+
+        <!-- Model Selector -->
+        <div class="model-selector">
+          <select [(ngModel)]="selectedModel" class="model-select">
+            <option *ngFor="let model of models" [value]="model.value">
+              {{ model.icon }} {{ model.label }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Clear Chat -->
+        <button class="clear-btn" (click)="clearChat()" title="Clear Chat">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="header-glow"></div>
+  </header>
+
+  <!-- Chat Area -->
+  <main class="chat-area" #chatArea>
+    <!-- Welcome Screen -->
+    <div class="welcome-screen" *ngIf="messages.length === 0">
+      <div class="welcome-content">
+        <div class="welcome-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4" />
+          </svg>
+        </div>
+        <h2>Welcome to NEXUS AI</h2>
+        <p>Your advanced AI companion is ready to assist you. Choose your preferred model and start the conversation!
+        </p>
+        <div class="feature-cards">
+          <div class="feature-card">
+            <span class="feature-icon">🚀</span>
+            <h3>Lightning Fast</h3>
+            <p>Real-time streaming responses</p>
+          </div>
+          <div class="feature-card">
+            <span class="feature-icon">🎨</span>
+            <h3>Multiple Themes</h3>
+            <p>Customize your experience</p>
+          </div>
+          <div class="feature-card">
+            <span class="feature-icon">🤖</span>
+            <h3>Advanced AI</h3>
+            <p>Multiple model options</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="messages-container" *ngIf="messages.length > 0">
+      <div *ngFor="let message of messages; let i = index" class="message-wrapper"
+        [class.user-message]="message.role === 'user'" [class.assistant-message]="message.role === 'assistant'">
+
+        <div class="message-bubble">
+          <div class="message-avatar">
+            <svg *ngIf="message.role === 'user'" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+            </svg>
+            <svg *ngIf="message.role === 'assistant'" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+            </svg>
+          </div>
+
+          <div class="message-content">
+            <div class="message-text">{{ message.content }}</div>
+            <div class="message-time">{{ formatTime(message.timestamp) }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Typing Indicator -->
+      <div class="message-wrapper assistant-message" *ngIf="isTyping">
+        <div class="message-bubble typing-indicator">
+          <div class="message-avatar">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+            </svg>
+          </div>
+          <div class="message-content">
+            <div class="typing-animation">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <div class="typing-text">AI is thinking...</div>
+          </div>
+        </div>
+      </div>
+
+      <div #messagesEnd></div>
+    </div>
+  </main>
+
+  <!-- Input Area -->
+  <footer class="input-area">
+    <div class="input-container">
+      <div class="input-wrapper">
+        <textarea [(ngModel)]="inputMessage" (keydown)="handleKeyPress($event)" (input)="autoResize($event)"
+          placeholder="Type your message to the AI..." class="message-input" rows="1" maxlength="4000"
+          [disabled]="isTyping">
+        </textarea>
+
+        <button class="send-button" (click)="sendMessage()" [disabled]="!inputMessage.trim() || isTyping"
+          [class.loading]="isTyping">
+          <svg *ngIf="!isTyping" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+          </svg>
+          <div *ngIf="isTyping" class="loading-spinner"></div>
+        </button>
+      </div>
+
+      <div class="input-footer">
+        <span class="char-count">{{ inputMessage.length }}/4000</span>
+        <span class="model-info">{{ selectedModel }}</span>
+      </div>
+    </div>
+  </footer>
+</div>
